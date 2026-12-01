@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>にょんにょん元気メモ</title>
+<style>
+  :root {
+    --bg: #f6f8f5;
+    --card: #ffffff;
+    --text: #3b423c;
+    --sub: #7a857c;
+    --accent: #6b9e78;
+    --accent-light: #e8f2ea;
+    --border: #e1e7e2;
+    --today: #fff9e6;
+    --selected: #e3f1e7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 480px;
+    margin: 0 auto;
+    padding-bottom: 40px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  header h1 {
+    font-size: 1.25rem;
+    margin: 0;
+    color: var(--accent);
+  }
+  header p {
+    font-size: 0.78rem;
+    color: var(--sub);
+    margin: 4px 0 0;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    border: 1px solid var(--border);
+  }
+  /* 入力エリア */
+  .date-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+    padding-bottom: 8px;
+  }
+  .selected-date-label {
+    font-weight: bold;
+    font-size: 1.05rem;
+  }
+  .today-btn {
+    background: var(--accent-light);
+    color: var(--accent);
+    border: none;
+    border-radius: 12px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .group {
+    margin-bottom: 12px;
+  }
+  .group-title {
+    font-size: 0.82rem;
+    font-weight: bold;
+    color: var(--sub);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .clear-link {
+    font-weight: normal;
+    font-size: 0.75rem;
+    color: #9aa39b;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .btn-row {
+    display: grid;
+    gap: 6px;
+  }
+  .cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+  .choice-btn {
+    background: #fafbfa;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: var(--text);
+  }
+  .choice-btn .emoji { font-size: 1.35rem; line-height: 1.2; }
+  .choice-btn .label { font-size: 0.72rem; font-weight: bold; }
+  .choice-btn.active {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    box-shadow: 0 2px 6px rgba(107, 158, 120, 0.2);
+    transform: translateY(-1px);
+  }
+  textarea {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 64px;
+    background: #fafbfa;
+    color: var(--text);
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #fff;
+  }
+  .save-status {
+    text-align: right;
+    font-size: 0.72rem;
+    color: var(--accent);
+    height: 16px;
+    margin-top: 4px;
+  }
+
+  /* カレンダー */
+  .cal-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .cal-nav button {
+    background: #f0f4f1;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .cal-month {
+    font-weight: bold;
+    font-size: 1rem;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--sub);
+    padding-bottom: 4px;
+  }
+  .cal-dow.sun { color: #d97a7a; }
+  .cal-dow.sat { color: #6d92c4; }
+  .cal-cell {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    min-height: 58px;
+    padding: 3px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    background: #fff;
+    position: relative;
+  }
+  .cal-cell.empty {
+    border: none;
+    background: transparent;
+    cursor: default;
+  }
+  .cal-cell.is-today {
+    background: var(--today);
+  }
+  .cal-cell.is-selected {
+    border: 2px solid var(--accent);
+    background: var(--selected);
+  }
+  .cal-day-num {
+    font-size: 0.72rem;
+    font-weight: bold;
+    align-self: flex-start;
+    padding-left: 3px;
+    line-height: 1;
+  }
+  .cal-icons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1px;
+    font-size: 0.82rem;
+    line-height: 1.1;
+    margin-top: 2px;
+  }
+  .memo-dot {
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    font-size: 0.6rem;
+    color: var(--accent);
+  }
+
+  /* 凡例（アイコン案内） */
+  .legend {
+    font-size: 0.75rem;
+    color: var(--sub);
+    background: #fafbfa;
+    border-radius: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+  }
+  .legend-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .legend-row {
+    margin-bottom: 2px;
+  }
+
+  /* バックアップエリア */
+  .backup-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .sub-btn {
+    background: #f0f4f1;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 8px;
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: var(--text);
+    cursor: pointer;
+    text-align: center;
+  }
+  .sub-btn:active { background: #e1e8e3; }
+  .note-text {
+    font-size: 0.72rem;
+    color: var(--sub);
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🍵 にょんにょん元気メモ</h1>
+    <p>空欄OK・連続記録なし・ぽちっと残すだけの波メモ</p>
+  </header>
+
+  <!-- 入力カード -->
+  <div class="card">
+    <div class="date-header">
+      <span class="selected-date-label" id="dateLabel">2026年12月1日(火)</span>
+      <button class="today-btn" onclick="goToday()">今日へ戻る</button>
+    </div>
+
+    <div class="group">
+      <div class="group-title">
+        <span>① 元気</span>
+        <span class="clear-link" onclick="clearField('energy')">未選択にする</span>
+      </div>
+      <div class="btn-row cols-3" id="energyBtns">
+        <button class="choice-btn" data-val="🔋" onclick="selectVal('energy', '🔋')">
+          <span class="emoji">🔋</span><span class="label">普通</span>
+        </button>
+        <button class="choice-btn" data-val="🍋" onclick="selectVal('energy', '🍋')">
+          <span class="emoji">🍋</span><span class="label">疲れ気味</span>
+        </button>
+        <button class="choice-btn" data-val="🪫" onclick="selectVal('energy', '🪫')">
+          <span class="emoji">🪫</span><span class="label">電池切れ</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">
+        <span>② 睡眠</span>
+        <span class="clear-link" onclick="clearField('sleep')">未選択にする</span>
+      </div>
+      <div class="btn-row cols-3" id="sleepBtns">
+        <button class="choice-btn" data-val="😴" onclick="selectVal('sleep', '😴')">
+          <span class="emoji">😴</span><span class="label">まあ眠れた</span>
+        </button>
+        <button class="choice-btn" data-val="🥱" onclick="selectVal('sleep', '🥱')">
+          <span class="emoji">🥱</span><span class="label">いまいち</span>
+        </button>
+        <button class="choice-btn" data-val="🦉" onclick="selectVal('sleep', '🦉')">
+          <span class="emoji">🦉</span><span class="label">かなり悪い</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">
+        <span>③ 仕事・おやすみ</span>
+        <span class="clear-link" onclick="clearField('work')">未選択にする</span>
+      </div>
+      <div class="btn-row cols-4" id="workBtns">
+        <button class="choice-btn" data-val="💼" onclick="selectVal('work', '💼')">
+          <span class="emoji">💼</span><span class="label">普通</span>
+        </button>
+        <button class="choice-btn" data-val="💦" onclick="selectVal('work', '💦')">
+          <span class="emoji">💦</span><span class="label">しんどい</span>
+        </button>
+        <button class="choice-btn" data-val="🏠" onclick="selectVal('work', '🏠')">
+          <span class="emoji">🏠</span><span class="label">休日</span>
+        </button>
+        <button class="choice-btn" data-val="🍵" onclick="selectVal('work', '🍵')">
+          <span class="emoji">🍵</span><span class="label">お休みした</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="group" style="margin-bottom:0;">
+      <div class="group-title">
+        <span>④ ひとことメモ（書きたい日だけ）</span>
+      </div>
+      <textarea id="memoInput" placeholder="例：考えすぎて疲れた。水飲んで肩ストンした。" oninput="saveMemo()"></textarea>
+      <div class="save-status" id="saveStatus"></div>
+    </div>
+  </div>
+
+  <!-- カレンダーカード -->
+  <div class="card">
+    <div class="cal-nav">
+      <button onclick="changeMonth(-1)">◀ 前月</button>
+      <span class="cal-month" id="calMonthLabel">2026年 12月</span>
+      <button onclick="changeMonth(1)">次月 ▶</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <!-- アイコン案内（凡例）＆バックアップ -->
+  <div class="card">
+    <div class="legend">
+      <div class="legend-title">📌 アイコンの意味（見返し・相談用メモ）</div>
+      <div class="legend-row"><strong>元気：</strong>🔋普通 ／ 🍋疲れ気味 ／ 🪫電池切れ</div>
+      <div class="legend-row"><strong>睡眠：</strong>😴まあ眠れた ／ 🥱いまいち ／ 🦉かなり悪い</div>
+      <div class="legend-row"><strong>仕事：</strong>💼普通 ／ 💦しんどかった ／ 🏠もともとの休日 ／ 🍵体調でお休みした</div>
+      <div class="legend-row"><strong>右上「●」：</strong>ひとことメモあり</div>
+    </div>
+
+    <div class="backup-row">
+      <button class="sub-btn" onclick="exportData()">💾 データを保存</button>
+      <button class="sub-btn" onclick="document.getElementById('importFile').click()">📂 ファイルから復元</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+    <div class="note-text">
+      ※記録はスマホのブラウザに自動保存されます。月末などに「💾 データを保存」を押すとスマホのフォルダにバックアップファイルを残せます。
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'nyon_genki_memo_v1';
+  let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+  const today = new Date();
+  let selectedDateStr = formatDate(today);
+  let viewYear = today.getFullYear();
+  let viewMonth = today.getMonth();
+
+  function formatDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function parseDateStr(str) {
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function getDayOfWeek(d) {
+    return ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+  }
+
+  function saveStorage(msg = '自動保存しました ✓') {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    const status = document.getElementById('saveStatus');
+    status.textContent = msg;
+    clearTimeout(window.statusTimer);
+    window.statusTimer = setTimeout(() => { status.textContent = ''; }, 1800);
+    renderCalendar();
+  }
+
+  function ensureRecord(dateStr) {
+    if (!records[dateStr]) {
+      records[dateStr] = { energy: '', sleep: '', work: '', memo: '' };
+    }
+    return records[dateStr];
+  }
+
+  function cleanupIfEmpty(dateStr) {
+    const r = records[dateStr];
+    if (r && !r.energy && !r.sleep && !r.work && !r.memo.trim()) {
+      delete records[dateStr];
+    }
+  }
+
+  function selectVal(field, val) {
+    const r = ensureRecord(selectedDateStr);
+    r[field] = (r[field] === val) ? '' : val; // 同じボタン再タップで解除
+    cleanupIfEmpty(selectedDateStr);
+    updateFormUI();
+    saveStorage();
+  }
+
+  function clearField(field) {
+    if (records[selectedDateStr]) {
+      records[selectedDateStr][field] = '';
+      cleanupIfEmpty(selectedDateStr);
+      updateFormUI();
+      saveStorage();
+    }
+  }
+
+  function saveMemo() {
+    const text = document.getElementById('memoInput').value;
+    const r = ensureRecord(selectedDateStr);
+    r.memo = text;
+    cleanupIfEmpty(selectedDateStr);
+    saveStorage();
+  }
+
+  function updateFormUI() {
+    const d = parseDateStr(selectedDateStr);
+    document.getElementById('dateLabel').textContent =
+      `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日(${getDayOfWeek(d)})`;
+
+    const r = records[selectedDateStr] || { energy: '', sleep: '', work: '', memo: '' };
+
+    ['energy', 'sleep', 'work'].forEach(field => {
+      document.querySelectorAll(`#${field}Btns .choice-btn`).forEach(btn => { btn.classList.toggle('active', btn.dataset.val === r[field]); }); });  document.getElementById('memoInput').value = r.memo \vert{}\vert{} ''; }  function selectDate(dateStr) { selectedDateStr = dateStr; updateFormUI(); renderCalendar(); }  function goToday() { const now = new Date(); selectedDateStr = formatDate(now); viewYear = now.getFullYear(); viewMonth = now.getMonth(); updateFormUI(); renderCalendar(); }  function changeMonth(diff) { viewMonth += diff; if (viewMonth < 0) { viewMonth = 11; viewYear--; } if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); }  function renderCalendar() { document.getElementById('calMonthLabel').textContent = `${viewYear}年 ${viewMonth + 1}月`; const grid = document.getElementById('calGrid'); grid.innerHTML = '';  const dows = ['日', '月', '火', '水', '木', '金', '土']; dows.forEach((w, idx) => { const div = document.createElement('div'); div.className = 'cal-dow' + (idx === 0 ? ' sun' : idx === 6 ? ' sat' : ''); div.textContent = w; grid.appendChild(div); });  const firstDay = new Date(viewYear, viewMonth, 1).getDay(); const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate(); const todayStr = formatDate(new Date());  for (let i = 0; i < firstDay; i++) { const empty = document.createElement('div'); empty.className = 'cal-cell empty'; grid.appendChild(empty); }  for (let day = 1; day <= lastDate; day++) { const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const r = records[dateStr];
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell';
+      if (dateStr === todayStr) cell.classList.add('is-today');
+      if (dateStr === selectedDateStr) cell.classList.add('is-selected');
+      cell.onclick = () => selectDate(dateStr);
+
+      const num = document.createElement('div');
+      num.className = 'cal-day-num';
+      num.textContent = day;
+      cell.appendChild(num);
+
+      if (r) {
+        if (r.memo && r.memo.trim()) {
+          const dot = document.createElement('span');
+          dot.className = 'memo-dot';
+          dot.textContent = '●';
+          cell.appendChild(dot);
+        }
+        const icons = document.createElement('div');
+        icons.className = 'cal-icons';
+        icons.textContent = `${r.energy \vert{}\vert{} ''}${r.sleep || ''}${r.work \vert{}\vert{} ''}`; cell.appendChild(icons); } grid.appendChild(cell); } }  function exportData() { const dataStr = JSON.stringify(records, null, 2); const blob = new Blob([dataStr], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); const stamp = formatDate(new Date()); a.href = url; a.download = `genki-memo-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (typeof imported === 'object' && imported !== null) {
+          records = { ...records, ...imported };
+          saveStorage('バックアップから復元しました ✓');
+          updateFormUI();
+        }
+      } catch (err) {
+        alert('ファイルの読み込みに失敗しましたにょん…');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  // 初期表示
+  updateFormUI();
+  renderCalendar();
+</script>
+</body>
+</html>
